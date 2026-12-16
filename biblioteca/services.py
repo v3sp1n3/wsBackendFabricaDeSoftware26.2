@@ -25,13 +25,21 @@ def _normalizar(valor):
     return " ".join(re.findall(r"[a-z0-9]+", valor.casefold()))
 
 
+def _normalizar_nome_autor(nome):
+    # Catálogos bibliográficos frequentemente usam "Sobrenome, Nome".
+    if "," in (nome or ""):
+        sobrenome, nome_proprio = nome.split(",", 1)
+        nome = f"{nome_proprio} {sobrenome}"
+    return set(_normalizar(nome).split())
+
+
 def _autor_corresponde(autor_local, autores_externos):
     if not autor_local or not autores_externos:
         return False
 
-    palavras_locais = set(_normalizar(autor_local).split())
+    palavras_locais = _normalizar_nome_autor(autor_local)
     return any(
-        palavras_locais == set(_normalizar(autor.get("name", "")).split())
+        palavras_locais == _normalizar_nome_autor(autor.get("name", ""))
         for autor in autores_externos
     )
 
