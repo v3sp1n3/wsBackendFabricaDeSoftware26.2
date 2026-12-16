@@ -246,3 +246,60 @@ class DownloadPublicDomainTests(TestCase):
             resposta,
             "Não encontramos uma edição que atenda aos critérios",
         )
+
+    @patch("biblioteca.services.requests.get")
+    def test_encontra_url_html_para_visualizacao_online(self, mock_get):
+        mock_get.return_value.json.return_value = {
+            "results": [
+                {
+                    "title": "Dom Casmurro",
+                    "copyright": False,
+                    "authors": [{"name": "Assis, Machado de", "death_year": 1908}],
+                    "translators": [],
+                    "formats": {
+                        "text/html": "https://www.gutenberg.org/files/55752/55752-h/55752-h.htm",
+                        "application/epub+zip": "https://www.gutenberg.org/ebooks/55752.epub3.images",
+                    },
+                }
+            ]
+        }
+        mock_get.return_value.raise_for_status.return_value = None
+
+        from .services import obter_urls_edicao
+
+        edicao = obter_urls_edicao(self.livro)
+
+        self.assertEqual(
+            edicao["visualizacao"],
+            "https://www.gutenberg.org/files/55752/55752-h/55752-h.htm",
+        )
+        self.assertEqual(
+            edicao["download"],
+            "https://www.gutenberg.org/ebooks/55752.epub3.images",
+        )
+
+    @patch("biblioteca.views.obter_urls_edicao")
+    def test_rota_de_visualizacao_redireciona_para_html_validado(self, mock_edicao):
+        url = "https://www.gutenberg.org/files/55752/55752-h/55752-h.htm"
+        mock_edicao.return_value = {"visualizacao": url, "download": None}
+
+        resposta = self.client.get(
+            reverse("visualizar_livro", args=[self.livro.pk])
+        )
+
+        self.assertRedirects(
+            resposta,
+            url,
+            fetch_redirect_response=False,
+        )
+
+    @patch("biblioteca.views.obter_urls_edicao")
+    def test_visualizacao_informa_quando_html_nao_existe(self, mock_edicao):
+        mock_edicao.return_value = {"visualizacao": None, "download": "https://www.gutenberg.org/ebooks/55752.epub3.images"}
+
+        resposta = self.client.get(
+            reverse("visualizar_livro", args=[self.livro.pk]),
+            follow=True,
+        )
+
+        self.assertContains(resposta, "Esta edição não possui leitura online em HTML.")
