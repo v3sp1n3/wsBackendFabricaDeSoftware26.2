@@ -17,5 +17,16 @@
 
     <p><strong>Autor:</strong> {{ livro.autor.nome }}</p>
     <p><strong>Ano de publicação:</strong> {{ livro.ano_publicacao }}</p>
+
+    <div class="acoes">
+        <a class="botao" href="{% url 'baixar_livro' livro.pk %}">
+            Verificar e baixar edição gratuita
+        </a>
+    </div>
+    <p>
+        A disponibilidade depende da existência de uma edição correspondente
+        e da verificação de domínio público. O download é fornecido pelo
+        Project Gutenberg.
+    </p>
 </section>
 {% endblock %}
