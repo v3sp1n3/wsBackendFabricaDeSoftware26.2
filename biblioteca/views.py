@@ -14,7 +14,7 @@ from django.views.generic.edit import FormView
 
 from .forms import ImportarLivroExternoForm
 from .models import Autor, Livro
-from .services import obter_urls_edicao
+from .services import obter_url_download, obter_urls_edicao
 
 
 class LivroListView(ListView):
@@ -147,12 +147,32 @@ def _obter_edicao_livro(request, pk):
 
 
 def baixar_livro(request, pk):
-    livro, edicao = _obter_edicao_livro(request, pk)
-    if not edicao or not edicao.get("download"):
-        if edicao:
-            messages.info(request, "Não há arquivo disponível para download nesta edição.")
+    livro = get_object_or_404(Livro.objects.select_related("autor"), pk=pk)
+
+    try:
+        url_download = obter_url_download(livro)
+    except requests.exceptions.RequestException:
+        messages.error(
+            request,
+            "Não foi possível consultar o catálogo de livros digitais. Tente novamente.",
+        )
         return redirect("detalhe_livro", pk=livro.pk)
-    return redirect(edicao["download"])
+    except (ValueError, KeyError, TypeError):
+        messages.error(
+            request,
+            "O catálogo de livros digitais retornou uma resposta inválida.",
+        )
+        return redirect("detalhe_livro", pk=livro.pk)
+
+    if not url_download:
+        messages.info(
+            request,
+            "Não encontramos uma edição que atenda aos critérios de domínio público "
+            "e correspondência de título e autor.",
+        )
+        return redirect("detalhe_livro", pk=livro.pk)
+
+    return redirect(url_download)
 
 
 def visualizar_livro(request, pk):
