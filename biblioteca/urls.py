@@ -13,6 +13,7 @@ from .views import (
     LivroUpdateView,
     ImportarLivroExternoView,
     baixar_livro,
+    visualizar_livro,
     buscar_livros_externos,
 )
 
@@ -21,6 +22,7 @@ urlpatterns = [
     path("livros/novo/", LivroCreateView.as_view(), name="criar_livro"),
     path("livros/<int:pk>/", LivroDetailView.as_view(), name="detalhe_livro"),
     path("livros/<int:pk>/download/", baixar_livro, name="baixar_livro"),
+    path("livros/<int:pk>/visualizar/", visualizar_livro, name="visualizar_livro"),
     path("livros/<int:pk>/editar/", LivroUpdateView.as_view(), name="editar_livro"),
     path("livros/<int:pk>/excluir/", LivroDeleteView.as_view(), name="excluir_livro"),
     path(
