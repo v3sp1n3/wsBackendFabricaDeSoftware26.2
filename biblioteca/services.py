@@ -91,8 +91,8 @@ def _escolher_formato(formats):
     return None
 
 
-def obter_url_download(livro):
-    """Retorna uma URL confiável apenas para uma edição compatível e elegível."""
+def obter_urls_edicao(livro):
+    """Retorna URLs seguras de leitura HTML e download para uma edição elegível."""
     resposta = requests.get(
         GUTENDEX_URL,
         params={"search": f"{livro.titulo} {livro.autor.nome}"},
@@ -110,8 +110,27 @@ def obter_url_download(livro):
         if not _esta_em_dominio_publico_no_brasil(resultado):
             continue
 
-        url = _escolher_formato(resultado.get("formats", {}))
-        if url:
-            return url
+        formatos = resultado.get("formats", {})
+        url_download = _escolher_formato(formatos)
+        url_visualizacao = next(
+            (
+                url
+                for mime_type, url in formatos.items()
+                if mime_type.lower().startswith("text/html")
+                and _url_de_download_segura(url)
+            ),
+            None,
+        )
+        if url_download or url_visualizacao:
+            return {
+                "download": url_download,
+                "visualizacao": url_visualizacao,
+            }
 
     return None
+
+
+def obter_url_download(livro):
+    """Mantém compatibilidade com chamadas que precisam apenas do download."""
+    edicao = obter_urls_edicao(livro)
+    return edicao.get("download") if edicao else None
