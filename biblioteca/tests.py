@@ -150,7 +150,7 @@ class DownloadPublicDomainTests(TestCase):
                 {
                     "title": "Dom Casmurro",
                     "copyright": False,
-                    "authors": [{"name": "Machado de Assis", "death_year": 1908}],
+                    "authors": [{"name": "Assis, Machado de", "death_year": 1908}],
                     "translators": [],
                     "formats": {
                         "application/epub+zip": (
