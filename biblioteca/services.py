@@ -1,0 +1,109 @@
+import re
+import unicodedata
+from datetime import date
+from urllib.parse import urlparse
+
+import requests
+
+
+GUTENDEX_URL = "https://gutendex.com/books/"
+GUTENDEX_TIMEOUT = 10
+MIME_TYPES_PRIORITARIOS = (
+    "application/epub+zip",
+    "text/plain; charset=utf-8",
+    "text/plain",
+)
+
+
+def _normalizar(valor):
+    valor = unicodedata.normalize("NFKD", valor or "")
+    valor = "".join(
+        caractere
+        for caractere in valor
+        if not unicodedata.combining(caractere)
+    )
+    return " ".join(re.findall(r"[a-z0-9]+", valor.casefold()))
+
+
+def _autor_corresponde(autor_local, autores_externos):
+    if not autor_local or not autores_externos:
+        return False
+
+    palavras_locais = set(_normalizar(autor_local).split())
+    return any(
+        palavras_locais == set(_normalizar(autor.get("name", "")).split())
+        for autor in autores_externos
+    )
+
+
+def _esta_em_dominio_publico_no_brasil(livro_externo):
+    # A Gutendex informa o status de copyright nos Estados Unidos.
+    # No Brasil, a regra geral é 70 anos contados de 1º de janeiro
+    # seguinte à morte do autor. Por segurança, também verificamos
+    # autores e tradutores informados no registro.
+    if livro_externo.get("copyright") is not False:
+        return False
+
+    pessoas = livro_externo.get("authors") or []
+    pessoas += livro_externo.get("translators") or []
+    if not pessoas:
+        return False
+
+    ano_limite = date.today().year - 71
+    return all(
+        pessoa.get("death_year") is not None
+        and pessoa["death_year"] <= ano_limite
+        for pessoa in pessoas
+    )
+
+
+def _url_de_download_segura(url):
+    if not url:
+        return False
+
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    return (
+        parsed.scheme == "https"
+        and (host == "gutenberg.org" or host.endswith(".gutenberg.org"))
+    )
+
+
+def _escolher_formato(formats):
+    for mime_type in MIME_TYPES_PRIORITARIOS:
+        url = formats.get(mime_type)
+        if _url_de_download_segura(url):
+            return url
+
+    # Algumas edições informam o charset no tipo MIME.
+    for mime_type, url in formats.items():
+        if mime_type.startswith("application/epub+zip") and _url_de_download_segura(url):
+            return url
+
+    return None
+
+
+def obter_url_download(livro):
+    """Retorna uma URL confiável apenas para uma edição compatível e elegível."""
+    resposta = requests.get(
+        GUTENDEX_URL,
+        params={"search": f"{livro.titulo} {livro.autor.nome}"},
+        timeout=GUTENDEX_TIMEOUT,
+    )
+    resposta.raise_for_status()
+    resultados = resposta.json().get("results", [])
+
+    titulo_local = _normalizar(livro.titulo)
+    for resultado in resultados:
+        if _normalizar(resultado.get("title", "")) != titulo_local:
+            continue
+        if not _autor_corresponde(livro.autor.nome, resultado.get("authors", [])):
+            continue
+        if not _esta_em_dominio_publico_no_brasil(resultado):
+            continue
+
+        url = _escolher_formato(resultado.get("formats", {}))
+        if url:
+            return url
+
+    return None
