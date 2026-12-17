@@ -172,7 +172,7 @@ h1, h2 {
 }
 
 .acoes a {
-    color: var(--primaria);
+    color: var(white);
     text-decoration: none;
 }
 
