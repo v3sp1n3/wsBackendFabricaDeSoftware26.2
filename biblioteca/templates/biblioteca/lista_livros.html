@@ -19,9 +19,20 @@
         <ul class="lista">
             {% for livro in livros %}
                 <li>
-                    <div>
-                        <strong>{{ livro.titulo }}</strong><br>
-                        <span>{{ livro.autor.nome }} · {{ livro.ano_publicacao }}</span>
+                    <div class="livro-identificacao">
+                        <div class="livro-capa" aria-label="Capa de {{ livro.titulo }}">
+                            <span class="livro-capa-placeholder">Sem capa</span>
+                            <img
+                                src="https://covers.openlibrary.org/b/title/{{ livro.titulo|urlencode }}-M.jpg"
+                                alt="Capa do livro {{ livro.titulo }}"
+                                loading="lazy"
+                                onerror="this.style.display='none'"
+                            >
+                        </div>
+                        <div class="livro-informacoes">
+                            <strong>{{ livro.titulo }}</strong><br>
+                            <span>{{ livro.autor.nome }} · {{ livro.ano_publicacao }}</span>
+                        </div>
                     </div>
 
                     <div class="acoes">
