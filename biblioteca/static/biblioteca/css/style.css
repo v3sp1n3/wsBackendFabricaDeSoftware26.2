@@ -127,6 +127,45 @@ h1, h2 {
     padding: 18px 0;
 }
 
+.livro-identificacao {
+    align-items: center;
+    display: flex;
+    gap: 14px;
+    min-width: 0;
+}
+
+.livro-capa {
+    align-items: center;
+    background: #f1f5f9;
+    border: 1px solid var(--borda);
+    border-radius: 5px;
+    display: flex;
+    flex: 0 0 56px;
+    height: 80px;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+    width: 56px;
+}
+
+.livro-capa-placeholder {
+    color: var(--texto-suave);
+    font-size: 0.65rem;
+    text-align: center;
+}
+
+.livro-capa img {
+    height: 100%;
+    inset: 0;
+    object-fit: cover;
+    position: absolute;
+    width: 100%;
+}
+
+.livro-informacoes {
+    min-width: 0;
+}
+
 .acoes {
     display: flex;
     gap: 12px;
