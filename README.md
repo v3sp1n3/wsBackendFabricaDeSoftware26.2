@@ -11,6 +11,10 @@ Projeto desenvolvido em Django para gerenciamento de autores e livros. Ele reún
 - Painel administrativo do Django.
 - Busca de livros na Open Library, com tratamento de timeout, erros HTTP, conexão e dados inválidos.
 - Importação de livros encontrados na Open Library para o catálogo local.
+- Consulta ao catálogo Project Gutenberg por meio da API Gutendex para localizar edições gratuitas de livros.
+- Verificação conservadora de elegibilidade para domínio público no Brasil, considerando o status de copyright informado pela Gutendex e os anos de falecimento de autores e tradutores cadastrados.
+- Ação **Visualizar online** quando a edição encontrada disponibiliza uma versão HTML no Project Gutenberg.
+- Ação **Baixar edição gratuita** quando há um formato de download compatível, como EPUB ou texto simples.
 - API REST para autores e livros.
 - Autenticação JWT para os endpoints da API.
 - Documentação interativa da API com Swagger.
@@ -192,6 +196,26 @@ No Swagger, abra `/api/docs/`, clique em **Authorize** e informe:
 ```text
 Bearer SEU_TOKEN_DE_ACESSO
 ```
+
+### Livros de domínio público: visualizar e baixar
+
+Na página de detalhes de um livro, o BookHub permite consultar o catálogo do Project Gutenberg e localizar uma edição correspondente ao título e ao autor cadastrados.
+
+Quando uma edição elegível é encontrada, a página oferece as ações disponíveis:
+
+- **Visualizar online:** redireciona para a versão HTML da obra, quando o catálogo disponibiliza esse formato.
+- **Baixar edição gratuita:** redireciona para um formato de arquivo compatível, priorizando EPUB e utilizando texto simples como alternativa.
+
+A consulta é realizada pela API [Gutendex](https://gutendex.com/), que fornece os registros e formatos disponíveis no Project Gutenberg. As URLs são aceitas somente quando utilizam HTTPS e pertencem ao domínio `gutenberg.org` ou a um de seus subdomínios.
+
+**Importante sobre direitos autorais:** o campo de copyright da Gutendex representa o status informado pelo Project Gutenberg nos Estados Unidos. Por isso, o BookHub também aplica uma triagem conservadora baseada nos anos de falecimento de autores e tradutores informados no registro, considerando a regra geral brasileira de proteção por 70 anos após a morte. Essa verificação automática não substitui uma análise jurídica e não garante, por si só, a situação de todos os direitos relacionados a uma edição específica. A visualização HTML e o download aparecem conforme os formatos efetivamente disponíveis para a edição encontrada.
+
+As rotas são:
+
+| Rota | Descrição |
+| --- | --- |
+| `/livros/<id>/visualizar/` | Consulta uma edição elegível e redireciona para sua versão HTML, se disponível. |
+| `/livros/<id>/download/` | Consulta uma edição elegível e redireciona para o arquivo disponível, se encontrado. |
 
 ### Filtros, ordenação e paginação
 

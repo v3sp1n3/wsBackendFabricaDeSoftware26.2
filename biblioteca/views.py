@@ -1,6 +1,7 @@
 import requests
 
-from django.shortcuts import render
+from django.contrib import messages
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.generic import (
     CreateView,
@@ -13,6 +14,7 @@ from django.views.generic.edit import FormView
 
 from .forms import ImportarLivroExternoForm
 from .models import Autor, Livro
+from .services import obter_url_download, obter_urls_edicao
 
 
 class LivroListView(ListView):
@@ -44,6 +46,7 @@ class LivroDeleteView(DeleteView):
     model = Livro
     template_name = "biblioteca/livro_confirm_delete.html"
     success_url = reverse_lazy("lista_livros")
+
 
 class AutorListView(ListView):
     queryset = Autor.objects.prefetch_related("livros").all().order_by("nome")
@@ -114,6 +117,71 @@ class ImportarLivroExternoView(FormView):
         )
 
         return super().form_valid(form)
+
+
+def _obter_edicao_livro(request, pk):
+    livro = get_object_or_404(Livro.objects.select_related("autor"), pk=pk)
+
+    try:
+        edicao = obter_urls_edicao(livro)
+    except requests.exceptions.RequestException:
+        messages.error(
+            request,
+            "Não foi possível consultar o catálogo de livros digitais. Tente novamente.",
+        )
+        return livro, None
+    except (ValueError, KeyError, TypeError):
+        messages.error(
+            request,
+            "O catálogo de livros digitais retornou uma resposta inválida.",
+        )
+        return livro, None
+
+    if not edicao:
+        messages.info(
+            request,
+            "Não encontramos uma edição que atenda aos critérios de domínio público "
+            "e correspondência de título e autor.",
+        )
+    return livro, edicao
+
+
+def baixar_livro(request, pk):
+    livro = get_object_or_404(Livro.objects.select_related("autor"), pk=pk)
+
+    try:
+        url_download = obter_url_download(livro)
+    except requests.exceptions.RequestException:
+        messages.error(
+            request,
+            "Não foi possível consultar o catálogo de livros digitais. Tente novamente.",
+        )
+        return redirect("detalhe_livro", pk=livro.pk)
+    except (ValueError, KeyError, TypeError):
+        messages.error(
+            request,
+            "O catálogo de livros digitais retornou uma resposta inválida.",
+        )
+        return redirect("detalhe_livro", pk=livro.pk)
+
+    if not url_download:
+        messages.info(
+            request,
+            "Não encontramos uma edição que atenda aos critérios de domínio público "
+            "e correspondência de título e autor.",
+        )
+        return redirect("detalhe_livro", pk=livro.pk)
+
+    return redirect(url_download)
+
+
+def visualizar_livro(request, pk):
+    livro, edicao = _obter_edicao_livro(request, pk)
+    if not edicao or not edicao.get("visualizacao"):
+        if edicao:
+            messages.info(request, "Esta edição não possui leitura online em HTML.")
+        return redirect("detalhe_livro", pk=livro.pk)
+    return redirect(edicao["visualizacao"])
 
 
 def buscar_livros_externos(request):

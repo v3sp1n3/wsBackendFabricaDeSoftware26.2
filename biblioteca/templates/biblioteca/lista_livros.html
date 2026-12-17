@@ -19,9 +19,22 @@
         <ul class="lista">
             {% for livro in livros %}
                 <li>
-                    <div>
-                        <strong>{{ livro.titulo }}</strong><br>
-                        <span>{{ livro.autor.nome }} · {{ livro.ano_publicacao }}</span>
+                    <div class="livro-identificacao">
+                        <div class="livro-capa" aria-label="Capa de {{ livro.titulo }}">
+                            <span class="livro-capa-placeholder">Capa insdisponível</span>
+                            <img
+                                class="livro-capa-imagem"
+                                alt="Capa do livro {{ livro.titulo }}"
+                                loading="lazy"
+                                hidden
+                                data-titulo="{{ livro.titulo }}"
+                                data-autor="{{ livro.autor.nome }}"
+                            >
+                        </div>
+                        <div class="livro-informacoes">
+                            <strong>{{ livro.titulo }}</strong><br>
+                            <span>{{ livro.autor.nome }} · {{ livro.ano_publicacao }}</span>
+                        </div>
                     </div>
 
                     <div class="acoes">
@@ -36,4 +49,69 @@
         <p>Nenhum livro cadastrado até o momento.</p>
     {% endif %}
 </section>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const imagens = Array.from(document.querySelectorAll(".livro-capa-imagem"));
+
+    const normalizar = (valor) => (valor || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    async function carregarCapa(imagem) {
+        const titulo = imagem.dataset.titulo;
+        const autor = imagem.dataset.autor;
+        const parametros = new URLSearchParams({
+            title: titulo,
+            author: autor,
+            fields: "cover_i,title,author_name",
+            limit: "10"
+        });
+
+        try {
+            const resposta = await fetch(
+                "https://openlibrary.org/search.json?" + parametros.toString()
+            );
+            if (!resposta.ok) return;
+
+            const dados = await resposta.json();
+            const tituloEsperado = normalizar(titulo);
+            const autorEsperado = normalizar(autor);
+
+            const correspondencia = (dados.docs || []).find((livro) => {
+                const tituloCorreto = normalizar(livro.title) === tituloEsperado;
+                const autores = (livro.author_name || []).map(normalizar);
+                const autorCorreto = autores.some((nome) =>
+                    nome === autorEsperado ||
+                    nome.includes(autorEsperado) ||
+                    autorEsperado.includes(nome)
+                );
+                return tituloCorreto && autorCorreto && livro.cover_i;
+            });
+
+            if (correspondencia) {
+                imagem.src = "https://covers.openlibrary.org/b/id/" +
+                    correspondencia.cover_i + "-M.jpg";
+                imagem.onload = () => {
+                    imagem.hidden = false;
+                    imagem.previousElementSibling.hidden = true;
+                };
+                imagem.onerror = () => {
+                    imagem.removeAttribute("src");
+                };
+            }
+        } catch (erro) {
+            // A lista continua funcional mesmo se o catálogo externo estiver indisponível.
+        }
+    }
+
+    imagens.reduce((fila, imagem) => fila.then(async () => {
+        await carregarCapa(imagem);
+        await new Promise((resolver) => setTimeout(resolver, 1100));
+    }), Promise.resolve());
+});
+</script>
 {% endblock %}

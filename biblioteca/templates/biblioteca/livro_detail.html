@@ -17,5 +17,18 @@
 
     <p><strong>Autor:</strong> {{ livro.autor.nome }}</p>
     <p><strong>Ano de publicação:</strong> {{ livro.ano_publicacao }}</p>
+
+    <div class="acoes">
+        <a class="botao" href="{% url 'visualizar_livro' livro.pk %}">
+            Visualizar online
+        </a>
+        <a class="botao" href="{% url 'baixar_livro' livro.pk %}">
+            Baixar edição gratuita
+        </a>
+    </div>
+    <p>
+        A visualização online e o download dependem dos formatos disponibilizados
+        para a edição encontrada no Project Gutenberg.
+    </p>
 </section>
 {% endblock %}
